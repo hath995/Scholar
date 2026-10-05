@@ -77,9 +77,38 @@ No real `.note` files exist on this device; the earlier hit was the app data dir
 using the above: provider lookup by `id`/`title` -> `uniqueId` -> page dirs -> `#points`
 -> Canvas render -> vision OCR.
 
+## Text insertion into scribble notes (tested 2026-10-05)
+
+`com.onyx.android.note/.note.ui.InsertIntoNoteActivity` accepts
+`ACTION_SEND text/plain` (and `ACTION_VIEW` for image/pdf/epub files):
+
+```
+am start -a android.intent.action.SEND -t text/plain \
+  -n com.onyx.android.note/.note.ui.InsertIntoNoteActivity \
+  --es android.intent.extra.TEXT 'your text'
+```
+
+It opens a note picker; tapping a scribble note opens `ScribbleActivity` with the
+text already committed as a `TextShape` text box (no confirm needed; BACK closes
+the keyboard, tapping canvas deselects). There is no extra to preselect the target
+note — the picker tap is required.
+
+Persistence: on exit, the text box is saved as a zip at
+`/storage/emulated/0/.ksync/document/<uniqueId>/shape/<page>#<docUUID>#<ts>.zip`.
+The zip holds one entry with readable JSON metadata (`fontFace`, `textSize`,
+`textWidth/Height`, `boundingRect`, `alignType`, `borderColor`...) plus the raw
+UTF-8 text — searchable with grep. `NoteModel.updatedAt` bumps;
+`richTextPageNameList` stays empty (text boxes are shapes, not rich-text pages).
+Undo (toolbar arrow) removes recently inserted boxes; empty text boxes do NOT
+auto-delete.
+
+The same shape-zip layout is used for scribble notes, not just PDF books —
+`document/<noteUniqueId>/` mirrors every scribble note.
+
 ## Not solved
 
 - Full fidelity (pen width/color/eraser) needs Fleece decoding of the cblite docs.
-- Typed text boxes: `richTextPageNameList` was empty in the notes inspected; location of
-  typed text for scribble notes is unknown.
+- Typed text boxes: insertion works via the share target above, but the placement
+  position is fixed by Notes (top-left area) and the target note can only be chosen
+  by a UI tap in the picker — not scriptable without an accessibility service.
 - Reader annotation `.zip` payloads and `toc/pb` protobuf schemas are not decoded yet.
