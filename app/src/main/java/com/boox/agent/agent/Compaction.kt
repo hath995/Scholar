@@ -50,13 +50,20 @@ object Compaction {
         }
         if (cutPoints.isEmpty()) return 0
         var accumulated = 0
+        var cut = cutPoints.first()
         for (i in messages.indices.reversed()) {
             accumulated += ContextEstimator.messageTokens(messages[i])
             if (accumulated >= keepRecentTokens) {
-                return cutPoints.firstOrNull { it >= i } ?: cutPoints.last()
+                cut = cutPoints.firstOrNull { it >= i } ?: cutPoints.last()
+                break
             }
         }
-        return cutPoints.first()
+        // Skill instructions are durable guidance: keep activated skill content verbatim.
+        val lastSkill = messages.indexOfLast { it is Message.Tool && it.content.startsWith("<skill_content") }
+        if (lastSkill >= 0 && cut <= lastSkill) {
+            cut = cutPoints.firstOrNull { it > lastSkill } ?: cut
+        }
+        return cut
     }
 
     fun serialize(messages: List<Message>): String {
@@ -80,7 +87,7 @@ object Compaction {
     }
 
     private fun truncate(text: String): String =
-        if (text.length <= TOOL_RESULT_MAX_CHARS) text
+        if (text.length <= TOOL_RESULT_MAX_CHARS || text.startsWith("<skill_content")) text
         else text.take(TOOL_RESULT_MAX_CHARS) + "\n\n[... ${text.length - TOOL_RESULT_MAX_CHARS} more characters truncated]"
 
     /**

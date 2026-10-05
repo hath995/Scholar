@@ -2,11 +2,14 @@ package com.boox.agent.agent
 
 import com.boox.agent.config.LlmConfig
 import com.boox.agent.llm.LlmClient
+import com.boox.agent.skills.Skill
+import com.boox.agent.skills.SkillsStore
 import kotlinx.coroutines.CancellationException
 
 class AgentLoop(
     private val client: LlmClient,
     private val tools: List<Tool>,
+    private val skills: List<Skill> = emptyList(),
 ) {
     suspend fun run(
         history: MutableList<Message>,
@@ -15,23 +18,25 @@ class AgentLoop(
         onEvent: (AgentEvent) -> Unit,
     ) {
         history.add(Message.User(userText))
+        val catalog = SkillsStore.catalog(skills)
+        val runConfig = if (catalog.isEmpty()) config else config.copy(systemPrompt = config.systemPrompt + catalog)
         val byName = tools.associateBy { it.name }
-        val budget = (config.contextWindowTokens - if (config.maxOutputTokens > 0) config.maxOutputTokens else 512)
+        val budget = (runConfig.contextWindowTokens - if (runConfig.maxOutputTokens > 0) runConfig.maxOutputTokens else 512)
             .coerceAtLeast(512)
         var iteration = 0
 
-        while (iteration < config.maxIterations) {
+        while (iteration < runConfig.maxIterations) {
             iteration++
-            if (config.compactionEnabled) {
-                val before = runCatching { Compaction.maybeCompact(client, history, config) }.getOrNull()
+            if (runConfig.compactionEnabled) {
+                val before = runCatching { Compaction.maybeCompact(client, history, runConfig) }.getOrNull()
                 if (before != null) onEvent(AgentEvent.Compaction(before))
-                else if (config.trimHistory) ContextEstimator.trimToBudget(history, budget)
-            } else if (config.trimHistory) {
+                else if (runConfig.trimHistory) ContextEstimator.trimToBudget(history, budget)
+            } else if (runConfig.trimHistory) {
                 ContextEstimator.trimToBudget(history, budget)
             }
             val assistantText = StringBuilder()
             val assistant = try {
-                client.streamChat(history, tools, config) { delta ->
+                client.streamChat(history, tools, runConfig) { delta ->
                     assistantText.append(delta)
                     onEvent(AgentEvent.TextDelta(delta))
                 }
@@ -64,11 +69,11 @@ class AgentLoop(
             }
         }
 
-        onEvent(AgentEvent.Error("Stopped: reached max tool iterations (${config.maxIterations})."))
+        onEvent(AgentEvent.Error("Stopped: reached max tool iterations (${runConfig.maxIterations})."))
     }
 
     private fun truncateToolResult(result: String): String =
-        if (result.length <= MAX_TOOL_RESULT_CHARS) result
+        if (result.length <= MAX_TOOL_RESULT_CHARS || result.startsWith("<skill_content")) result
         else result.take(MAX_TOOL_RESULT_CHARS) +
             "\n\n[... ${result.length - MAX_TOOL_RESULT_CHARS} characters truncated]"
 

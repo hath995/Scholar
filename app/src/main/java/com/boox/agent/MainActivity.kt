@@ -168,7 +168,8 @@ class MainActivity : AppCompatActivity() {
         scrollBottom()
 
         running = scope.launch {
-            val loop = AgentLoop(OpenAiClient(), ToolRegistry.build(this@MainActivity, settings.config))
+            val skills = com.boox.agent.skills.SkillsStore.load()
+            val loop = AgentLoop(OpenAiClient(), ToolRegistry.build(this@MainActivity, settings.config, skills), skills)
             try {
                 loop.run(history, text, settings.config) { ev -> runOnUiThread { handle(ev) } }
             } finally {
