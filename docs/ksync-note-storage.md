@@ -105,6 +105,17 @@ auto-delete.
 The same shape-zip layout is used for scribble notes, not just PDF books —
 `document/<noteUniqueId>/` mirrors every scribble note.
 
+## Creating notes (tested 2026-10-05)
+
+- `content insert` on `NoteModel` creates a row with `uniqueId=NULL` — an invalid
+  shell that must be deleted; do NOT use it to create notes.
+- `am start -a com.onyx.intent.action.QUICK_NOTE` creates a valid scribble note
+  (auto-titled `Notebook-N`, valid `uniqueId`) and opens it. Closing the editor
+  registers it.
+- Renaming works via the provider: `content update .../NoteModel --bind title:s:... --where id=N`.
+
+Shape zips are deflate-compressed — `grep` finds nothing; use `unzip -p | strings`.
+
 ## Not solved
 
 - Full fidelity (pen width/color/eraser) needs Fleece decoding of the cblite docs.
