@@ -12,6 +12,7 @@ import com.boox.agent.R
 
 object Notifications {
     const val CHANNEL = "boox_agent"
+    const val CHANNEL_ALARMS = "boox_agent_alarms"
     const val CAPTURE_ID = 1000
     const val WORK_ID = 1001
     const val EXTRA_TEXT = "agent_text"
@@ -19,8 +20,12 @@ object Notifications {
     private fun nm(ctx: Context) = ctx.getSystemService(NotificationManager::class.java)
 
     fun ensureChannel(ctx: Context) {
-        val ch = NotificationChannel(CHANNEL, "Boox Agent", NotificationManager.IMPORTANCE_LOW)
+        val ch = NotificationChannel(CHANNEL, "Scholar", NotificationManager.IMPORTANCE_LOW)
         nm(ctx).createNotificationChannel(ch)
+        val alarms = NotificationChannel(CHANNEL_ALARMS, "Agent alarms & timers", NotificationManager.IMPORTANCE_HIGH).apply {
+            enableVibration(true)
+        }
+        nm(ctx).createNotificationChannel(alarms)
     }
 
     /** Persistent notification with a "Read screen" action, shown while capture is active. */
@@ -44,13 +49,31 @@ object Notifications {
     fun cancelCapture(ctx: Context) = nm(ctx).cancel(CAPTURE_ID)
 
     fun work(ctx: Context, text: String) =
-        nm(ctx).notify(WORK_ID, base(ctx, "Boox Agent", text).setOngoing(true).build())
+        nm(ctx).notify(WORK_ID, base(ctx, "Scholar", text).setOngoing(true).build())
 
     fun result(ctx: Context, text: String) =
-        nm(ctx).notify(WORK_ID, base(ctx, "Boox Agent", text).build())
+        nm(ctx).notify(WORK_ID, base(ctx, "Scholar", text).build())
 
     fun foreground(ctx: Context): Notification =
-        base(ctx, "Boox Agent", "Working").setOngoing(true).build()
+        base(ctx, "Scholar", "Working").setOngoing(true).build()
+
+    fun alarmFired(ctx: Context, id: Int, text: String) {
+        val pi = PendingIntent.getActivity(
+            ctx, id,
+            Intent(ctx, com.boox.agent.MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = NotificationCompat.Builder(ctx, CHANNEL_ALARMS)
+            .setSmallIcon(R.drawable.ic_stat_agent)
+            .setContentTitle("Scholar")
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pi)
+            .build()
+        nm(ctx).notify(id, n)
+    }
 
     private fun base(ctx: Context, title: String, text: String) =
         NotificationCompat.Builder(ctx, CHANNEL)

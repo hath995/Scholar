@@ -50,7 +50,7 @@ class AndroidTool(private val ctx: Context) : Tool {
                     clipboard().setPrimaryClip(ClipData.newPlainText("boox-agent", args.optString("text")))
                     "clipboard set"
                 }
-                "notify" -> notify(args.optString("title", "Boox Agent"), args.optString("text"))
+                "notify" -> notify(args.optString("title", "Scholar"), args.optString("text"))
                 "clear_notifications" -> {
                     notifications().cancelAll(); "notifications cleared"
                 }
@@ -67,7 +67,7 @@ class AndroidTool(private val ctx: Context) : Tool {
 
     private fun notify(title: String, text: String): String {
         val nm = notifications()
-        val chan = NotificationChannel(CHAN, "Boox Agent", NotificationManager.IMPORTANCE_LOW)
+        val chan = NotificationChannel(CHAN, "Scholar", NotificationManager.IMPORTANCE_LOW)
         nm.createNotificationChannel(chan)
         val n = NotificationCompat.Builder(ctx, CHAN)
             .setSmallIcon(R.drawable.ic_stat_agent)

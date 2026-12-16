@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Boox Agent</string>
+    <string name="app_name">Scholar</string>
     <string name="settings_title">Settings</string>
     <string name="input_hint">Message…</string>
     <string name="send">Send</string>

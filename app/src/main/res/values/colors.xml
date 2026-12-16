@@ -4,4 +4,5 @@
     <color name="eink_white">#FFFFFFFF</color>
     <color name="eink_gray_light">#FFEDEDED</color>
     <color name="eink_gray_mid">#FF8A8A8A</color>
+    <color name="ic_launcher_background">#FFF5F2EA</color>
 </resources>

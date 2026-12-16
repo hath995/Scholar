@@ -146,6 +146,9 @@ class MainActivity : AppCompatActivity() {
             wanted.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             wanted.add(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
+        for (p in listOf(Manifest.permission.READ_CALENDAR, Manifest.permission.WRITE_CALENDAR)) {
+            if (ContextCompat.checkSelfPermission(this, p) != PackageManager.PERMISSION_GRANTED) wanted.add(p)
+        }
         if (wanted.isNotEmpty()) requestPerms.launch(wanted.toTypedArray())
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) {
             runCatching {

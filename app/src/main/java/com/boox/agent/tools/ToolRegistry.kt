@@ -21,5 +21,7 @@ object ToolRegistry {
         CaptureTool(config, OpenAiClient()),
         ScribbleTool(ctx, config, OpenAiClient()),
         SkillsTool(skills),
+        CalendarTool(ctx),
+        WebTool(),
     )
 }

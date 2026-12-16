@@ -28,7 +28,7 @@ data class LlmConfig(
 
     companion object {
         const val DEFAULT_SYSTEM_PROMPT =
-            "You are Boox Agent, an assistant running on an Onyx Boox e-ink tablet. " +
+            "You are Scholar, an assistant running on an Onyx Boox e-ink tablet. " +
                 "Use the provided tools to read device state and control the device when asked. " +
                 "Keep replies short and plain text; the screen is black and white with no animation."
     }
